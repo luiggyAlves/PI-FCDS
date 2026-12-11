@@ -1,0 +1,193 @@
+rules:
+  - id: SEC-001
+    name: Segredos hardcoded no código-fonte
+    category: secrets
+    owasp: "A02:2021 - Cryptographic Failures"
+    severity: Crítica
+    languages: ["*"]
+    scan_comments: true
+    patterns:
+      - '(?i)\b(?:sk-(?:live-|test-|proj-)?[a-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|ghp_[a-zA-Z0-9]{20,}|AIza[0-9A-Za-z_-]{35})\b'
+      - '-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----'
+      - '(?i)\b(?:api_?key|secret_?key|access_?token|auth_?token|private_?key|client_?secret|jwt_?secret)\s*[:=]\s*["''][^"''\s]{6,}["'']'
+    description: >-
+      Credenciais, chaves de API, segredos de assinatura ou chaves privadas foram encontrados
+      diretamente no código-fonte. Caso o código seja versionado ou vazado, atacantes obtêm
+      acesso imediato a serviços e dados sensíveis.
+    default_recommendation: >-
+      Remova o segredo do código, revogue/rotacione a chave comprometida e carregue o valor a
+      partir de variáveis de ambiente (ex.: os.getenv / process.env) ou de um cofre de segredos.
+
+  - id: SEC-002
+    name: Senha em texto puro ou comparação direta sem hash
+    category: secrets
+    owasp: "A07:2021 - Identification and Authentication Failures"
+    severity: Alta
+    languages: ["*"]
+    patterns:
+      - '(?i)\b[a-z0-9_]*(?:password|passwd|senha)[a-z0-9_]*\s*[:=]\s*["''][^"'']{4,}["'']'
+      - '(?i)\b[a-z0-9_]*(?:password|passwd|senha)[a-z0-9_]*\s*={2,3}\s*(?:["''][^"'']+["'']|[a-zA-Z_][a-zA-Z0-9_.]*)'
+    context_safe_patterns:
+      - '(?i)(?:check_password_hash|bcrypt\.checkpw|argon2|pbkdf2|scrypt|hmac\.compare_digest|os\.getenv|os\.environ|process\.env)'
+    description: >-
+      Foi detectada uma atribuição literal ou comparação direta envolvendo senha em texto puro.
+      Senhas fixadas no código ou comparadas sem hash seguro facilitam comprometimento de contas
+      e ataques de temporização (timing attacks).
+    default_recommendation: >-
+      Nunca armazene senhas literais no código. Armazene apenas hashes fortes com salt
+      (Argon2id, bcrypt ou scrypt) e valide com funções de comparação em tempo constante.
+
+  - id: AUTH-001
+    name: Rota sensível sem proteção de autenticação
+    category: auth_routes
+    owasp: "A01:2021 - Broken Access Control"
+    severity: Alta
+    languages: ["python", "javascript", "typescript"]
+    context_window: 2
+    patterns:
+      - '(?i)@(?:app|bp|blueprint|router)\.(?:route|get|post|put|patch|delete)\s*\(\s*["''][^"'']*(?:/admin|/delete|/users|/config)[^"'']*["'']'
+      - '(?i)\b(?:app|router)\.(?:get|post|put|patch|delete|all)\s*\(\s*["''][^"'']*(?:/admin|/delete|/users|/config)[^"'']*["'']'
+    context_safe_patterns:
+      - '(?i)(?:@login_required|@auth_required|@jwt_required|@requires_auth|@permission_required|@roles_required|Depends\s*\(\s*[^)]*(?:auth|user|token|admin)|requireAuth|authMiddleware|authenticate|isAuthenticated|verifyToken|ensureAuth|passport\.authenticate)'
+    description: >-
+      Uma rota com caminho sensível (/admin, /delete, /users ou /config) foi declarada sem
+      decorador ou middleware de autenticação/autorização identificável nas proximidades.
+    default_recommendation: >-
+      Aplique um decorador (ex.: @login_required, Depends(get_current_admin)) ou middleware de
+      autenticação e verificação de permissões antes de executar a lógica da rota.
+
+  - id: AUTH-002
+    name: Autenticação ou autorização fraca
+    category: auth_routes
+    owasp: "A07:2021 - Identification and Authentication Failures"
+    severity: Crítica
+    languages: ["python", "javascript", "typescript"]
+    patterns:
+      - '(?i)jwt\.decode\s*\([^)]*(?:verify_signature["'']?\s*:\s*False|verify\s*=\s*False|algorithms\s*=\s*\[\s*["'']none["'']\s*\])'
+      - '(?i)(?:request\.(?:headers|args|form|cookies)|req\.(?:headers|query|cookies))(?:\.get\s*\(|\[|\.)[^;\n]*(?:role|admin|is_admin|perfil|x-role|x-admin)[^;\n]*={2,3}'
+      - '(?i)\b(?:role|is_admin|user_role)\s*=\s*(?:request\.(?:headers|args|form)|req\.(?:headers|query))'
+    description: >-
+      A verificação de identidade ou privilégios confia em dados controláveis pelo cliente
+      (cabeçalhos HTTP ou parâmetros de query) ou desabilita a verificação criptográfica de
+      assinatura de tokens JWT.
+    default_recommendation: >-
+      Sempre valide a assinatura e a expiração do JWT com algoritmo explícito (ex.: HS256/RS256)
+      e obtenha o papel/permissões do usuário exclusivamente da sessão autenticada ou banco de dados.
+
+  - id: INJ-001
+    name: Injeção de código ou comandos do sistema operacional
+    category: web_input
+    owasp: "A03:2021 - Injection"
+    severity: Crítica
+    languages: ["python", "javascript", "typescript"]
+    patterns:
+      - '\beval\s*\('
+      - '\bexec\s*\('
+      - 'subprocess\.(?:run|Popen|call|check_output|check_call)\s*\([^)]*shell\s*=\s*True'
+      - '\bos\.system\s*\('
+      - '\bchild_process\.exec\s*\('
+    description: >-
+      O código invoca execução dinâmica de expressões (eval/exec) ou comandos de shell
+      (shell=True, os.system, child_process.exec), permitindo execução arbitrária de código
+      (RCE) se qualquer entrada externa atingir o comando.
+    default_recommendation: >-
+      Substitua eval/exec por parsers seguros (como ast.literal_eval ou JSON.parse) e execute
+      processos sem shell (subprocess.run([...], shell=False) ou execFile com argumentos em lista).
+
+  - id: INJ-002
+    name: Potencial SQL Injection por montagem dinâmica de query
+    category: web_input
+    owasp: "A03:2021 - Injection"
+    severity: Crítica
+    languages: ["python", "javascript", "typescript", "sql"]
+    patterns:
+      - '(?i)\bf"[^"]*\b(?:SELECT|INSERT|UPDATE|DELETE)\b[^"]*\{[^}]+\}'
+      - "(?i)\\bf'[^']*\\b(?:SELECT|INSERT|UPDATE|DELETE)\\b[^']*\\{[^}]+\\}"
+      - '(?i)`[^`]*\b(?:SELECT|INSERT|UPDATE|DELETE)\b[^`]*\$\{[^}]+\}'
+      - '(?i)"[^"]*\b(?:SELECT|INSERT|UPDATE|DELETE)\b[^"]*"\s*(?:\+|%\s*\(?|\.format\s*\()'
+      - "(?i)'[^']*\\b(?:SELECT|INSERT|UPDATE|DELETE)\\b[^']*'\\s*(?:\\+|%\\s*\\(?|\\.format\\s*\\()"
+    description: >-
+      Uma consulta SQL é construída dinamicamente via interpolação (f-string/template literal)
+      ou concatenação de strings, permitindo que um atacante manipule a estrutura da query e
+      extraia, modifique ou apague dados do banco.
+    default_recommendation: >-
+      Utilize consultas parametrizadas (prepared statements com placeholders ? ou %s passados
+      separadamente como tupla/array de parâmetros) ou um ORM seguro.
+
+  - id: XSS-001
+    name: Renderização de conteúdo vulnerável a Cross-Site Scripting (XSS)
+    category: web_input
+    owasp: "A03:2021 - Injection"
+    severity: Alta
+    languages: ["python", "javascript", "typescript", "html"]
+    patterns:
+      - '\.innerHTML\s*='
+      - '\bdangerouslySetInnerHTML\b'
+      - '\bdocument\.write\s*\('
+      - '\|\s*safe\b'
+      - '\brender_template_string\s*\('
+      - '(?i)\bres\.send\s*\(\s*`[^`]*<[^>]+>[^`]*\$\{[^}]+\}'
+      - '(?i)\bres\.send\s*\(\s*["''][^"'']*<[^>]+>[^"'']*["'']\s*\+'
+    description: >-
+      Dados potencialmente controlados pelo usuário são injetados diretamente no HTML/DOM sem
+      escape adequado, possibilitando a execução de scripts maliciosos no navegador das vítimas.
+    default_recommendation: >-
+      Use APIs seguras de texto (textContent), templates com auto-escape habilitado
+      (render_template com arquivos .html) e sanitize qualquer HTML dinâmico com bibliotecas
+      como DOMPurify ou Bleach.
+
+  - id: VAL-001
+    name: Validação insuficiente de entrada controlada pelo usuário
+    category: web_input
+    owasp: "A03:2021 - Injection"
+    severity: Média
+    languages: ["python", "javascript", "typescript"]
+    patterns:
+      - '(?i)\b(?:open|redirect|send_file|execute|query|send|render_template_string|system|eval|exec|Popen|run)\s*\([^)\n]*\b(?:request\.(?:args|form|values|json)|req\.(?:body|query|params))\b'
+      - '(?i)\b(?:request\.(?:args|form)|req\.(?:body|query))\b(?:\.get\s*\(|\[|\.)'
+    context_safe_patterns:
+      - '(?i)(?:model_validate|validate|sanitize|bleach|escape|DOMPurify|zod|joi|pydantic|int\s*\(|float\s*\(|bool\s*\()'
+    description: >-
+      Entradas vindas diretamente da requisição HTTP (request.args, request.form, req.body,
+      req.query) são consumidas sem evidência de validação de esquema, tipagem ou sanitização
+      prévia.
+    default_recommendation: >-
+      Valide e tipifique todas as entradas de usuário na borda da aplicação usando schemas
+      explícitos (ex.: Pydantic, Zod ou Joi) e listas de permissão (allowlists) antes do uso.
+
+  - id: NET-001
+    name: Configuração insegura de rede, TLS ou CORS
+    category: network
+    owasp: "A05:2021 - Security Misconfiguration"
+    severity: Alta
+    languages: ["*"]
+    patterns:
+      - '\bverify\s*=\s*False\b'
+      - 'NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*["'']?0["'']?'
+      - 'host\s*=\s*["'']0\.0\.0\.0["''][^\n]*debug\s*=\s*True'
+      - 'debug\s*=\s*True[^\n]*host\s*=\s*["'']0\.0\.0\.0["'']'
+      - '(?i)CORS\s*\([^)]*(?:origins|resources)\s*=\s*["'']\*["'']'
+      - '(?i)Access-Control-Allow-Origin["'']?\s*[:,]\s*["'']\*["'']'
+      - '(?i)\borigin\s*:\s*["'']\*["'']'
+    description: >-
+      Foram identificadas configurações inseguras de transporte ou exposição de rede, como
+      desabilitação da validação de certificado TLS, servidor de debug exposto em 0.0.0.0 ou
+      política CORS permissiva (*).
+    default_recommendation: >-
+      Mantenha a validação TLS sempre ativa (verify=True), desative debug em produção e restrinja
+      o CORS apenas aos domínios confiáveis da aplicação.
+
+  - id: NET-002
+    name: Comunicação em texto claro usando HTTP inseguro
+    category: network
+    owasp: "A02:2021 - Cryptographic Failures"
+    severity: Média
+    languages: ["*"]
+    patterns:
+      - '(?i)http://(?!(?:localhost|127\.0\.0\.1|::1)\b)[a-z0-9._-]+(?::\d+)?(?:/[^\s"'']*)?'
+    description: >-
+      Foi detectada uma URL usando HTTP sem criptografia (texto claro) para um host externo ou
+      não local, expondo credenciais, tokens e dados em trânsito a interceptação (MitM).
+    default_recommendation: >-
+      Substitua http:// por https:// em todas as comunicações com APIs, autenticação e serviços
+      externos, garantindo confidencialidade e integridade via TLS.
