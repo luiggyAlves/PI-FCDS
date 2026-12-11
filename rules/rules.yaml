@@ -10,6 +10,10 @@ rules:
       - '(?i)\b(?:sk-(?:live-|test-|proj-)?[a-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|ghp_[a-zA-Z0-9]{20,}|AIza[0-9A-Za-z_-]{35})\b'
       - '-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----'
       - '(?i)\b(?:api_?key|secret_?key|access_?token|auth_?token|private_?key|client_?secret|jwt_?secret)\s*[:=]\s*["''][^"''\s]{6,}["'']'
+      # Nomes genéricos (token, secret, api_token...) com ou sem anotação de tipo (ex.: TypeScript)
+      - '(?i)\b(?:[a-z0-9]+_)*(?:token|secret)\s*(?::\s*[a-z_][\w\[\]]*\s*)?[:=]\s*["''][^"''\s]{8,}["'']'
+      # SECRET_KEY / JWT_SECRET com qualquer valor literal, mesmo curto (ex.: app.config["SECRET_KEY"] = "dev")
+      - '(?i)\b(?:secret_?key|jwt_?secret)["'']?\]?\s*[:=]\s*["''][^"''\s]+["'']'
     description: >-
       Credenciais, chaves de API, segredos de assinatura ou chaves privadas foram encontrados
       diretamente no código-fonte. Caso o código seja versionado ou vazado, atacantes obtêm
@@ -36,6 +40,35 @@ rules:
     default_recommendation: >-
       Nunca armazene senhas literais no código. Armazene apenas hashes fortes com salt
       (Argon2id, bcrypt ou scrypt) e valide com funções de comparação em tempo constante.
+
+  - id: DATA-001
+    name: Proteção inadequada de dados (hash fraco ou cookie inseguro)
+    category: secrets
+    owasp: "A02:2021 - Cryptographic Failures"
+    severity: Alta
+    languages: ["python", "javascript", "typescript"]
+    patterns:
+      # Algoritmos de hash quebrados (MD5/SHA-1)
+      - '\bhashlib\.(?:md5|sha1)\s*\('
+      - '(?i)\bhashlib\.new\s*\(\s*["''](?:md5|sha1)["'']'
+      - '(?i)\bcreateHash\s*\(\s*["''](?:md5|sha1)["'']'
+      # Cookies sem as flags Secure/HttpOnly (Flask/Django e Express)
+      - '(?i)\bset_cookie\s*\((?![^)\n]*\bsecure\s*=\s*True)'
+      - '(?i)\bset_cookie\s*\((?![^)\n]*\bhttponly\s*=\s*True)'
+      - '(?i)\bres\.cookie\s*\((?![^)\n]*\bsecure\s*:\s*true)'
+      - '(?i)\bres\.cookie\s*\((?![^)\n]*\bhttpOnly\s*:\s*true)'
+      - '(?i)\bSESSION_COOKIE_(?:SECURE|HTTPONLY)\s*=\s*False'
+    context_safe_patterns:
+      - '(?i)usedforsecurity\s*=\s*False'
+    description: >-
+      Dados sensíveis estão protegidos de forma inadequada: uso de algoritmos de hash quebrados
+      (MD5/SHA-1), que permitem quebra rápida de senhas por força bruta ou rainbow tables, ou
+      cookies de sessão sem as flags Secure/HttpOnly, que podem ser roubados via XSS ou
+      interceptados em conexões sem TLS.
+    default_recommendation: >-
+      Para senhas, use algoritmos lentos e com salt (Argon2id, bcrypt ou scrypt); para
+      integridade, use SHA-256 ou superior. Defina cookies de sessão com secure=True,
+      httponly=True e samesite="Lax" ou "Strict" (no Express: { secure: true, httpOnly: true }).
 
   - id: AUTH-001
     name: Rota sensível sem proteção de autenticação

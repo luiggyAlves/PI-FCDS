@@ -27,7 +27,7 @@ Código (colado ou upload)
 └───────────────┬───────────────────────────┘
                 │ carrega e valida
                 ▼
-       rules/rules.yaml (10 regras)
+       rules/rules.yaml (11 regras)
 ```
 
 ### Modo Fallback Offline (`somente_regras`)
@@ -44,7 +44,7 @@ Caso a variável `OPENROUTER_API_KEY` não esteja configurada (ou ocorra erro de
 ├── .env.example               # Exemplo de configuração de ambiente
 ├── README.md                  # Documentação do projeto
 ├── rules/
-│   └── rules.yaml             # Catálogo editável de 10 regras de segurança
+│   └── rules.yaml             # Catálogo editável de 11 regras de segurança
 ├── engine/
 │   ├── __init__.py
 │   ├── schemas.py             # Modelos Pydantic v2 (StaticAlert, Finding, DismissedAlert, ReviewReport)
@@ -133,6 +133,7 @@ pytest -v
 |---|---|---|---|---|
 | `SEC-001` | Segredos hardcoded no código-fonte | `secrets` | A02:2021 - Cryptographic Failures | Crítica |
 | `SEC-002` | Senha em texto puro ou comparação direta sem hash | `secrets` | A07:2021 - Identification and Authentication Failures | Alta |
+| `DATA-001` | Proteção inadequada de dados (hash fraco ou cookie inseguro) | `secrets` | A02:2021 - Cryptographic Failures | Alta |
 | `AUTH-001` | Rota sensível sem proteção de autenticação | `auth_routes` | A01:2021 - Broken Access Control | Alta |
 | `AUTH-002` | Autenticação ou autorização fraca | `auth_routes` | A07:2021 - Identification and Authentication Failures | Crítica |
 | `INJ-001` | Injeção de código ou comandos do sistema operacional | `web_input` | A03:2021 - Injection | Crítica |

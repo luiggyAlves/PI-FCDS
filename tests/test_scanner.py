@@ -341,3 +341,52 @@ def test_openrouter_tool_calling_and_structured_output_flow(monkeypatch: pytest.
     assert len(result.report.dismissed_alerts) == 1
     assert result.report.dismissed_alerts[0].rule_id == "SEC-002"
     assert result.report.dismissed_alerts[0].line == fp_line
+
+
+def test_rule_data_001_detects_weak_hash_and_insecure_cookies() -> None:
+    rules = load_rules()
+    assert "DATA-001" in {rule.id for rule in rules}
+
+    py_code = "\n".join(
+        [
+            "import hashlib",
+            "senha_hash = hashlib.md5(senha.encode()).hexdigest()",
+            "digest = hashlib.sha1(data).hexdigest()",
+            "checksum = hashlib.md5(arquivo, usedforsecurity=False).hexdigest()",
+            "seguro = hashlib.sha256(data).hexdigest()",
+            "resp.set_cookie('session', sid)",
+            "resp.set_cookie('session', sid, secure=True, httponly=True, samesite='Lax')",
+            "SESSION_COOKIE_SECURE = False",
+        ]
+    )
+    py_hits = {a.line for a in run_all_scans(py_code, language="python") if a.rule_id == "DATA-001"}
+    assert py_hits == {2, 3, 6, 8}
+
+    js_code = "\n".join(
+        [
+            "const h = crypto.createHash('md5').update(senha).digest('hex');",
+            "const ok = crypto.createHash('sha256').update(data).digest('hex');",
+            "res.cookie('sid', token);",
+            "res.cookie('sid', sid, { httpOnly: true, secure: true });",
+        ]
+    )
+    js_hits = {
+        a.line for a in run_all_scans(js_code, language="javascript") if a.rule_id == "DATA-001"
+    }
+    assert js_hits == {1, 3}
+
+
+def test_rule_sec_001_detects_generic_and_short_secrets() -> None:
+    code = "\n".join(
+        [
+            'const token: string = "abcd1234efgh5678";',
+            "app.config['SECRET_KEY'] = 'dev'",
+            'SECRET_KEY = "x9"',
+            'GITHUB_TOKEN = "ghx_0123456789abcdef"',
+            'secret_label = "Digite seu segredo aqui"',
+            'token = request.headers.get("Authorization")',
+            'SECRET_KEY = os.getenv("SECRET_KEY")',
+        ]
+    )
+    hits = {a.line for a in run_all_scans(code) if a.rule_id == "SEC-001"}
+    assert hits == {1, 2, 3, 4}
