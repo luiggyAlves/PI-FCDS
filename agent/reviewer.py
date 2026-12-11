@@ -28,7 +28,7 @@ from engine.schemas import Finding, ReviewReport, RiskScoreLevel, StaticAlert
 
 logger = logging.getLogger(__name__)
 
-# Carrega variáveis do arquivo .env na raiz de codeguard/ (se existir)
+# Carrega variáveis do arquivo .env na raiz do projeto (se existir)
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(_PROJECT_ROOT / ".env")
 

@@ -38,7 +38,7 @@ Caso a variável `OPENROUTER_API_KEY` não esteja configurada (ou ocorra erro de
 ## Estrutura do Projeto
 
 ```text
-codeguard/
+./
 ├── app.py                     # Interface web Streamlit
 ├── requirements.txt           # Dependências Python
 ├── .env.example               # Exemplo de configuração de ambiente
@@ -68,7 +68,6 @@ codeguard/
 Pré-requisito: **Python 3.11+**.
 
 ```bash
-cd codeguard
 python3 -m venv .venv
 source .venv/bin/activate  # No Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -115,7 +114,6 @@ Modelos recomendados da família GLM-5 disponíveis diretamente no seletor da in
 ### Iniciar a aplicação Streamlit
 
 ```bash
-cd codeguard
 source .venv/bin/activate
 streamlit run app.py
 ```
@@ -123,7 +121,6 @@ streamlit run app.py
 ### Rodar os testes unitários
 
 ```bash
-cd codeguard
 source .venv/bin/activate
 pytest -v
 ```

@@ -1,0 +1,49 @@
+# Segredos e variáveis de ambiente (mantém .env.example versionado)
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
+
+# Ambientes virtuais Python
+.venv/
+venv/
+env/
+ENV/
+
+# Bytecode, caches e artefatos de testes/build Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Relatórios exportados, temporários e logs locais
+codeguard_report.md
+codeguard_report.json
+*.log
+*.tmp
+*.bak
+
+# Sistema operacional e editores/IDEs
+.DS_Store
+._*
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
