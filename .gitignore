@@ -31,9 +31,12 @@ coverage.xml
 dist/
 build/
 
-# Relatórios exportados, temporários e logs locais
+# Relatórios exportados, pacotes compactados, temporários e logs locais
 codeguard_report.md
 codeguard_report.json
+*.zip
+*.tar.gz
+*.tgz
 *.log
 *.tmp
 *.bak

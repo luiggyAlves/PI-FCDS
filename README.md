@@ -1,6 +1,107 @@
 # CodeGuard
 
-**CodeGuard** é uma ferramenta acadêmica leve, explicável e funcional de apoio à revisão de código seguro (AppSec). Ela combina um **motor determinístico de regras (`rules/rules.yaml`)** com um **agente de IA com Tool Calling e Structured Outputs** via **OpenRouter** (modelo padrão **`z-ai/glm-5`**) para identificar vulnerabilidades, descartar falsos positivos com justificativa contextual, mapear achados ao **OWASP Top 10:2021** e propor correções didáticas.
+**CodeGuard** é uma ferramenta acadêmica leve e explicável de apoio à revisão de código seguro (AppSec). Ela combina um **motor determinístico de regras (`rules/rules.yaml`)** com um **agente de IA via OpenRouter** (modelo padrão `z-ai/glm-5`) para identificar vulnerabilidades, descartar falsos positivos com justificativa contextual, mapear achados ao **OWASP Top 10:2021** e sugerir correções.
+
+---
+
+## Como Rodar o Projeto
+
+### Pré-requisitos
+- **Python 3.11+**
+- **Git** *(opcional — apenas se for clonar pelo GitHub)*
+
+### 1. Obter os arquivos do projeto
+
+**Clonando pelo GitHub:**
+
+```bash
+git clone https://github.com/luiggyAlves/PI-FCDS.git
+cd PI-FCDS
+```
+
+**Ou baixando o ZIP:** clique em **Code → Download ZIP** no GitHub, extraia o arquivo e abra o terminal na pasta extraída.
+
+### 2. Criar e ativar o ambiente virtual
+
+**macOS / Linux:**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+**Windows (PowerShell):**
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+**Windows (CMD):**
+```cmd
+python -m venv .venv
+.venv\Scripts\activate.bat
+```
+
+### 3. Instalar as dependências
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Iniciar a aplicação
+
+#### Opção A — Modo local (sem chave de API)
+Funciona 100% offline usando apenas o motor de regras estáticas (`rules/rules.yaml`):
+
+```bash
+streamlit run app.py
+```
+
+#### Opção B — Modo híbrido com IA (via OpenRouter)
+Para ativar a triagem contextual, filtragem de falsos positivos e geração de código corrigido, defina a variável `OPENROUTER_API_KEY` (obtenha uma chave em https://openrouter.ai/keys) antes de iniciar o Streamlit:
+
+**macOS / Linux:**
+```bash
+export OPENROUTER_API_KEY="sk-or-v1-..."
+streamlit run app.py
+```
+*(Ou em uma linha: `OPENROUTER_API_KEY="sk-or-v1-..." streamlit run app.py`)*
+
+**Windows (PowerShell):**
+```powershell
+$env:OPENROUTER_API_KEY="sk-or-v1-..."
+streamlit run app.py
+```
+
+**Alternativa com arquivo `.env`:**
+```bash
+cp .env.example .env    # No Windows (CMD): copy .env.example .env
+```
+Preencha o `.env` com sua chave e rode `streamlit run app.py`:
+```env
+OPENROUTER_API_KEY=sk-or-v1-...
+OPENROUTER_MODEL=z-ai/glm-5
+```
+
+A interface abrirá automaticamente no navegador em **http://localhost:8501**. Para testar rapidamente, selecione um dos arquivos de exemplo no seletor **Exemplo** da aba **Colar código** e clique em **Analisar**.
+
+### 5. Rodar os testes unitários
+
+Com o ambiente virtual ativado:
+
+```bash
+pytest -v
+```
+
+---
+
+## Modelos OpenRouter
+
+Quando `OPENROUTER_API_KEY` está configurada, o modelo padrão é `z-ai/glm-5` (configurável via `OPENROUTER_MODEL` ou pelo botão **Trocar modelo** no topo da interface):
+
+- `z-ai/glm-5` (padrão — equilíbrio entre raciocínio, Tool Calling e Structured Outputs)
+- `z-ai/glm-5.4` (versão mais recente da linha GLM-5)
+- `z-ai/glm-5.3-flash` (mais rápido e econômico)
+- `z-ai/glm-5-turbo`
 
 ---
 
@@ -31,7 +132,7 @@ Código (colado ou upload)
 ```
 
 ### Modo Fallback Offline (`somente_regras`)
-Caso a variável `OPENROUTER_API_KEY` não esteja configurada (ou ocorra erro de rede/API), o CodeGuard ativa automaticamente o modo **Somente Regras Estáticas**, mantendo a aplicação 100% funcional offline e retornando um `ReviewReport` válido segundo o schema Pydantic.
+Caso `OPENROUTER_API_KEY` não esteja configurada (ou ocorra erro de rede/API), o CodeGuard ativa automaticamente o modo **Somente Regras Estáticas**, mantendo a aplicação 100% funcional offline e retornando um `ReviewReport` válido segundo o schema Pydantic.
 
 ---
 
@@ -59,70 +160,6 @@ Caso a variável `OPENROUTER_API_KEY` não esteja configurada (ou ocorra erro de
 │   └── safe_sample.py         # Exemplo seguro com falso positivo proposital (password_label)
 └── tests/
     └── test_scanner.py        # Testes unitários do motor, schemas e modo fallback
-```
-
----
-
-## Instalação
-
-Pré-requisito: **Python 3.11+**.
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate  # No Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-### Configuração da API OpenRouter (via terminal ou `.env`)
-
-Defina a variável de ambiente `OPENROUTER_API_KEY` diretamente no terminal antes de executar o Streamlit (obtenha em https://openrouter.ai/keys):
-
-```bash
-export OPENROUTER_API_KEY="sk-or-v1-..."
-streamlit run app.py
-```
-
-Ou passe a chave inline em uma única linha:
-
-```bash
-OPENROUTER_API_KEY="sk-or-v1-..." streamlit run app.py
-```
-
-Alternativamente, copie o arquivo de exemplo e preencha o `.env`:
-
-```bash
-cp .env.example .env
-```
-
-Edite `.env`:
-
-```env
-OPENROUTER_API_KEY=sk-or-v1-...
-OPENROUTER_MODEL=z-ai/glm-5
-```
-
-Modelos recomendados da família GLM-5 disponíveis diretamente no seletor da interface:
-- `z-ai/glm-5` (padrão — ótimo equilíbrio entre raciocínio, Tool Calling e Structured Outputs)
-- `z-ai/glm-5.4` (versão mais recente da linha GLM-5)
-- `z-ai/glm-5.3-flash` (mais rápido e econômico)
-- `z-ai/glm-5-turbo`
-
----
-
-## Como Executar
-
-### Iniciar a aplicação Streamlit
-
-```bash
-source .venv/bin/activate
-streamlit run app.py
-```
-
-### Rodar os testes unitários
-
-```bash
-source .venv/bin/activate
-pytest -v
 ```
 
 ---
